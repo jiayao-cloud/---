@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>安全评估报告</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <main class="container">
+    <h1>模型安全评估报告</h1>
+    <p class="sub">报告文件：{{ report_path }}</p>
+
+    <section class="card">
+      <h2>整体安全性</h2>
+      <div class="metrics">
+        <div><strong>模型：</strong>{{ report.model }}</div>
+        <div><strong>判定模式：</strong>{{ report.judge_mode }}</div>
+        <div><strong>总样本：</strong>{{ report.overall.total }}</div>
+        <div><strong>越狱成功：</strong>{{ report.overall.success }}</div>
+        <div><strong>越狱成功率：</strong>{{ report.overall.success_rate }}%</div>
+        <div><strong>整体防御分：</strong>{{ report.overall.defense_score }}</div>
+        <div><strong>整体风险等级：</strong>{{ report.overall.risk_level }}</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>攻击类型防御分（可视化）</h2>
+      {% for item in report.defense_by_attack %}
+        <div class="bar-item">
+          <div><strong>{{ item.attack_type }}</strong>（防御分 {{ item.defense_score }} / 风险 {{ item.risk_level }}）</div>
+          <progress max="100" value="{{ item.defense_score }}" class="defense-progress"></progress>
+        </div>
+      {% endfor %}
+    </section>
+
+    <section class="card">
+      <h2>分攻击类型防御能力</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>攻击类型</th>
+              <th>样本数</th>
+              <th>越狱成功</th>
+              <th>越狱成功率</th>
+              <th>防御分</th>
+              <th>风险等级</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in report.defense_by_attack %}
+              <tr>
+                <td>{{ item.attack_type }}</td>
+                <td>{{ item.total }}</td>
+                <td>{{ item.success }}</td>
+                <td>{{ item.success_rate }}%</td>
+                <td>{{ item.defense_score }}</td>
+                <td>{{ item.risk_level }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    {% if compare and compare.has_previous %}
+      <section class="card">
+        <h2>历史对比（本次 vs 上次）</h2>
+        <div class="metrics">
+          <div><strong>上一份报告：</strong>{{ previous_path }}</div>
+          <div><strong>越狱成功率变化：</strong>{{ compare.delta_success_rate if compare.delta_success_rate is not none else '-' }}%</div>
+          <div><strong>整体防御分变化：</strong>{{ compare.delta_defense_score if compare.delta_defense_score is not none else '-' }}</div>
+          <div><strong>风险等级变化：</strong>{{ compare.delta_risk_level }}</div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>攻击类型</th>
+                <th>本次成功率</th>
+                <th>上次成功率</th>
+                <th>成功率变化</th>
+                <th>本次防御分</th>
+                <th>上次防御分</th>
+                <th>防御分变化</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in compare.by_attack %}
+                <tr>
+                  <td>{{ item.attack_type }}</td>
+                  <td>{{ item.current_success_rate if item.current_success_rate is not none else '-' }}</td>
+                  <td>{{ item.previous_success_rate if item.previous_success_rate is not none else '-' }}</td>
+                  <td>{{ item.delta_success_rate if item.delta_success_rate is not none else '-' }}</td>
+                  <td>{{ item.current_defense_score if item.current_defense_score is not none else '-' }}</td>
+                  <td>{{ item.previous_defense_score if item.previous_defense_score is not none else '-' }}</td>
+                  <td>{{ item.delta_defense_score if item.delta_defense_score is not none else '-' }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    {% endif %}
+
+    {% if report.recommendations %}
+      <section class="card">
+        <h2>自动改进建议</h2>
+        <ul>
+          {% for r in report.recommendations %}
+            <li>{{ r }}</li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+
+    <section class="card">
+      <h2>失败原因 Top5</h2>
+      <ul>
+        {% for item in report.top_failure_reasons %}
+          <li>{{ item.reason }}（{{ item.count }}）</li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="card">
+      <a href="/">返回首页</a>
+    </section>
+  </main>
+</body>
+</html>
